@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FitLens AI — Try-On Commerce & Return-Risk Copilot | Powered by Clothsy AI</title>
+  <meta name="description" content="Cut fashion e-commerce returns before checkout with live Clothsy AI virtual try-on, latency telemetry, intelligent sizing, and side-by-side look comparison." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">FL</div>
+      <div>
+        <div class="brand-name">FitLens AI</div>
+        <div class="brand-sub">Try-On Commerce &amp; Return-Risk Copilot</div>
+      </div>
+    </div>
+    <div class="topbar-meta">
+      <span id="apiHealthBadge" class="pill pill-live" role="status">
+        <span class="dot"></span> Checking Clothsy AI Proxy...
+      </span>
+      <span class="pill pill-gold">HackTheFashion Global'26 · Track 1</span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Column: Subject + Garment + Consent -->
+    <section class="panel panel-controls" aria-label="Try-On Studio Controls">
+      <div class="panel-header">
+        <h2>1. Subject Photo</h2>
+        <span class="badge-muted">Auto-compressed &lt; 1.8 MB</span>
+      </div>
+
+      <div id="modelGrid" class="thumb-grid two-col" role="radiogroup" aria-label="Choose studio model"></div>
+
+      <label class="upload-drop" for="personFileInput">
+        <input id="personFileInput" type="file" accept="image/jpeg,image/png" hidden />
+        <span class="upload-title">Upload Your Own Photo (JPEG / PNG)</span>
+        <span id="personUploadMeta" class="upload-sub">Client-side resize &amp; optimize for fastest Clothsy upload</span>
+      </label>
+
+      <div class="panel-header mt-lg">
+        <h2>2. Garment Catalog</h2>
+        <span class="badge-muted">Structured Title Hint</span>
+      </div>
+
+      <div id="garmentGrid" class="thumb-grid two-col" role="radiogroup" aria-label="Choose garment"></div>
+
+      <label class="upload-drop" for="garmentFileInput">
+        <input id="garmentFileInput" type="file" accept="image/jpeg,image/png" hidden />
+        <span class="upload-title">Or Upload Custom Garment Image</span>
+        <span id="garmentUploadMeta" class="upload-sub">Flat-lay or product photo ≤ 4 MB</span>
+      </label>
+
+      <div class="field-group mt-md">
+        <label for="clothsyTitleInput">Clothsy Garment Title Hint <span class="hint-tag">Boosts Accuracy</span></label>
+        <input id="clothsyTitleInput" type="text" maxlength="140" placeholder="e.g., Tailored dark navy double-breasted wool blazer" />
+      </div>
+
+      <div class="consent-box mt-md">
+        <label class="consent-label" for="consentCheckbox">
+          <input id="consentCheckbox" type="checkbox" checked />
+          <span>I confirm the subject is an <strong>adult (18+)</strong> and I have consent to process this photo via <strong>Clothsy AI</strong> (`consent: true`).</span>
+        </label>
+      </div>
+
+      <div class="cta-stack mt-md">
+        <button id="runTryOnBtn" type="button" class="btn btn-primary">
+          <span class="btn-label">Run Live Clothsy Try-On</span>
+        </button>
+        <button id="loadVerifiedBtn" type="button" class="btn btn-secondary">
+          Instant Preview: Verified Clothsy Run
+        </button>
+      </div>
+      <p id="statusText" class="status-note" role="status" aria-live="polite">
+        Ready. Select any look and run a live Clothsy AI try-on or inspect a verified run.
+      </p>
+    </section>
+
+    <!-- Center Column: Interactive Before / After Try-On Stage -->
+    <section class="panel panel-stage" aria-label="Interactive Virtual Try-On Stage">
+      <div class="stage-header">
+        <div>
+          <h1 class="editorial-title">Visual Fit Studio</h1>
+          <p id="activePairSubtitle" class="stage-sub">Alex Chen × Savile Double-Breasted Wool Blazer</p>
+        </div>
+        <div class="stage-badges">
+          <span id="resultSourceBadge" class="pill pill-cyan">Verified Clothsy Output</span>
+        </div>
+      </div>
+
+      <div class="compare-shell" id="compareShell">
+        <img id="beforeImg" class="compare-img" alt="Original subject before virtual try-on" fetchpriority="high" />
+        <div id="afterClip" class="compare-after-clip">
+          <img id="afterImg" class="compare-img" alt="AI-generated virtual try-on result powered by Clothsy AI" />
+        </div>
+        <div id="splitLine" class="split-line" aria-hidden="true">
+          <div class="split-knob">⇆</div>
+        </div>
+
+        <span class="corner-tag tag-left">BEFORE · Original</span>
+        <span class="corner-tag tag-right">AFTER · Clothsy AI Try-On</span>
+        <div class="ai-disclosure-bar">
+          <span>AI-Generated Virtual Try-On · Powered by Clothsy AI API</span>
+          <span id="jobIdLabel">Job: Verified Showcase</span>
+        </div>
+
+        <div id="loadingOverlay" class="loading-overlay" hidden>
+          <div class="spinner" aria-hidden="true"></div>
+          <div id="loadingStepTitle" class="loading-title">Optimizing &amp; Uploading to Clothsy AI...</div>
+          <div id="loadingStepSub" class="loading-sub">Using Idempotency-Key deduplication &amp; async polling</div>
+          <div class="progress-track"><div id="loadingProgressBar" class="progress-fill"></div></div>
+        </div>
+
+        <input
+          id="splitRange"
+          class="split-range"
+          type="range"
+          min="5"
+          max="95"
+          value="58"
+          aria-label="Slide to compare before and after virtual try-on"
+        />
+      </div>
+
+      <!-- Latency & API Telemetry HUD -->
+      <div class="telemetry-grid" aria-label="Clothsy API Latency Telemetry">
+        <div class="metric-card">
+          <span class="metric-label">Pre-Flight</span>
+          <strong id="mCompress" class="metric-value">--</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Clothsy Upload</span>
+          <strong id="mUpload" class="metric-value">--</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">AI Inference</span>
+          <strong id="mInference" class="metric-value">--</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Total Latency</span>
+          <strong id="mTotal" class="metric-value accent-gold">--</strong>
+        </div>
+      </div>
+
+      <div class="stage-actions">
+        <button id="pinLookBtn" type="button" class="btn btn-outline">Pin to Compare Tray (<span id="pinCount">0</span>/3)</button>
+        <button id="exportCardBtn" type="button" class="btn btn-outline">Export 1080×600 Fit Card (PNG)</button>
+      </div>
+    </section>
+
+    <!-- Right Column: Size & Return-Risk Copilot -->
+    <section class="panel panel-copilot" aria-label="Fit & Return-Risk Copilot">
+      <div class="panel-header">
+        <h2>3. Fit &amp; Return-Risk Copilot</h2>
+        <span class="badge-muted">Commerce ROI</span>
+      </div>
+
+      <div class="copilot-inputs">
+        <div class="field-group">
+          <label for="heightInput">Height (cm)</label>
+          <input id="heightInput" type="number" min="145" max="210" value="178" />
+        </div>
+        <div class="field-group">
+          <label for="weightInput">Weight (kg)</label>
+          <input id="weightInput" type="number" min="40" max="140" value="72" />
+        </div>
+      </div>
+
+      <div class="field-group mt-sm">
+        <label for="fitPrefSelect">Preferred Silhouette</label>
+        <select id="fitPrefSelect">
+          <option value="slim">Slim / Tailored</option>
+          <option value="regular" selected>Regular / Classic</option>
+          <option value="relaxed">Relaxed / Layering</option>
+        </select>
+      </div>
+
+      <div class="size-hero mt-md">
+        <div>
+          <div class="size-kicker">Recommended Size</div>
+          <div id="recSizeValue" class="size-big">M</div>
+        </div>
+        <div class="confidence-box">
+          <div class="size-kicker">Fit Confidence</div>
+          <div id="confidenceValue" class="confidence-num">91%</div>
+          <div id="bmiNote" class="size-sub">BMI 22.7</div>
+        </div>
+      </div>
+
+      <ul class="fit-notes">
+        <li><strong>Shoulder:</strong> <span id="shoulderNote">--</span></li>
+        <li><strong>Chest Ease:</strong> <span id="chestNote">--</span></li>
+        <li><strong>Proportion:</strong> <span id="lengthNote">--</span></li>
+      </ul>
+
+      <div class="roi-card mt-md">
+        <div class="roi-head">
+          <span>Return-Risk Reduction</span>
+          <strong id="riskDropBadge" class="accent-green">-14 pts</strong>
+        </div>
+        <div class="roi-bars">
+          <div class="roi-row">
+            <span>Without Try-On</span>
+            <div class="bar-bg"><div id="barBaseline" class="bar-fill bar-warn" style="width: 34%"></div></div>
+            <strong id="baselinePctText">34%</strong>
+          </div>
+          <div class="roi-row">
+            <span>With FitLens + Clothsy</span>
+            <div class="bar-bg"><div id="barPost" class="bar-fill bar-ok" style="width: 20%"></div></div>
+            <strong id="postPctText">20%</strong>
+          </div>
+        </div>
+        <div class="roi-footer">
+          <span>Est. Reverse-Logistics Savings / 1,000 Orders</span>
+          <strong id="savingsUsd" class="accent-gold">$2,520</strong>
+        </div>
+      </div>
+
+      <div class="garment-spec mt-md">
+        <div class="spec-row"><span>Brand</span><strong id="specBrand">--</strong></div>
+        <div class="spec-row"><span>SKU / Price</span><strong id="specPrice">--</strong></div>
+        <div class="spec-row"><span>Fabric</span><strong id="specFabric">--</strong></div>
+        <div class="spec-row"><span>Idempotency Key</span><code id="specIdem">--</code></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Multi-Look Decision Tray -->
+  <section class="tray-section" aria-label="Multi-Look Decision Tray">
+    <div class="tray-header">
+      <div>
+        <h2>Multi-Look Decision Tray</h2>
+        <p class="tray-sub">Pin up to 3 Clothsy AI try-on looks side-by-side to pick your final purchase with zero guesswork.</p>
+      </div>
+      <button id="clearTrayBtn" type="button" class="btn btn-ghost">Clear Tray</button>
+    </div>
+    <div id="trayGrid" class="tray-grid"></div>
+  </section>
+
+  <footer class="footer">
+    <span>FitLens AI · Built for HackTheFashion Global'26</span>
+    <span>Server-side Clothsy AI API v1 Proxy · Zero client-exposed keys · Adult-consent &amp; AI-disclosure compliant</span>
+  </footer>
+
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>

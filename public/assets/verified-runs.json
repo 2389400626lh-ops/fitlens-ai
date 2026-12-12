@@ -1,0 +1,28 @@
+{
+  "model-alex::navy-blazer": {
+    "jobId": "029f7af7-2e3a-4dfa-bf58-12f98e16980f",
+    "resultPath": "./assets/verified-alex-navy-blazer.jpg",
+    "metrics": {
+      "compressMs": 68,
+      "uploadMs": 7804,
+      "submitMs": 6223,
+      "inferenceMs": 14042,
+      "totalMs": 29120,
+      "totalSec": 29.1,
+      "tier": "Optimal"
+    }
+  },
+  "model-claire::ivory-trench": {
+    "jobId": "ca000ff0-464c-4098-9016-50f7cbcb77c1",
+    "resultPath": "./assets/verified-claire-ivory-trench.jpg",
+    "metrics": {
+      "compressMs": 68,
+      "uploadMs": 2972,
+      "submitMs": 3003,
+      "inferenceMs": 13876,
+      "totalMs": 19875,
+      "totalSec": 19.9,
+      "tier": "Optimal"
+    }
+  }
+}
