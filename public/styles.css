@@ -256,6 +256,7 @@ body {
 }
 
 input[type="text"],
+input[type="password"],
 input[type="number"],
 select {
   width: 100%;
@@ -357,6 +358,21 @@ select:focus {
   font-size: 0.76rem;
   color: var(--muted);
   min-height: 2.2em;
+}
+
+.judge-key-box {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 11px;
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.judge-key-box summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #cbd5e1;
 }
 
 /* Center Stage */

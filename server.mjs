@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import uploadHandler from "./netlify/functions/clothsy-upload.mjs";
 import tryonHandler from "./netlify/functions/clothsy-tryon.mjs";
 import statusHandler from "./netlify/functions/clothsy-status.mjs";
+import imageProxyHandler from "./netlify/functions/clothsy-image-proxy.mjs";
 import healthHandler from "./netlify/functions/health.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -76,6 +77,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (pathname === "/api/clothsy/tryon") {
       return await sendWebRes(res, await tryonHandler(await nodeReqToWebReq(req)));
+    }
+    if (pathname === "/api/clothsy/image") {
+      return await sendWebRes(res, await imageProxyHandler(await nodeReqToWebReq(req)));
     }
     if (pathname.startsWith("/api/clothsy/status/")) {
       const id = pathname.slice("/api/clothsy/status/".length);

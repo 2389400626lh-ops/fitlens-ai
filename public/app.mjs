@@ -10,6 +10,44 @@ import {
 // 预先通过真实 Clothsy AI API 跑通并保存的示范结果（加载页面即展示真实效果，不重复扣额度）
 let VERIFIED_SHOWCASE = {};
 
+const CACHE_STORAGE_KEY = "fitlens_clothsy_cache_v1";
+const CACHE_TTL_MS = 20 * 60 * 60 * 1000; // 20h（低于 Clothsy 结果图 24h 有效期）
+
+function loadPersistedCache() {
+  const map = new Map();
+  try {
+    const raw = localStorage.getItem(CACHE_STORAGE_KEY);
+    if (!raw) return map;
+    const parsed = JSON.parse(raw);
+    const now = Date.now();
+    for (const [k, v] of Object.entries(parsed)) {
+      if (v && v.savedAt && now - v.savedAt < CACHE_TTL_MS && v.resultUrl) {
+        map.set(k, v);
+      }
+    }
+  } catch {
+    // 忽略存储读取异常
+  }
+  return map;
+}
+
+function savePersistedCache(map) {
+  try {
+    const obj = {};
+    for (const [k, v] of map.entries()) obj[k] = v;
+    localStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify(obj));
+  } catch {
+    // 忽略存储写入异常
+  }
+}
+
+function toSafeRenderUrl(url) {
+  if (typeof url === "string" && url.startsWith("https://api.clothsyai.fabricvton.com/i/")) {
+    return `/api/clothsy/image?url=${encodeURIComponent(url)}`;
+  }
+  return url;
+}
+
 const state = {
   selectedModelId: STUDIO_MODELS[0].id,
   selectedGarmentId: GARMENT_CATALOG[0].id,
@@ -19,7 +57,7 @@ const state = {
   activeJobId: null,
   activeSource: "verified", // "live" | "verified" | "preview"
   lastMetrics: null,
-  resultCache: new Map(), // idempotencyKey -> { resultUrl, jobId, metrics }
+  resultCache: loadPersistedCache(), // idempotencyKey -> { resultUrl, jobId, metrics, savedAt }
   pinnedLooks: [],
   isRunning: false,
 };
@@ -33,6 +71,7 @@ const els = {
   personUploadMeta: document.getElementById("personUploadMeta"),
   garmentUploadMeta: document.getElementById("garmentUploadMeta"),
   clothsyTitleInput: document.getElementById("clothsyTitleInput"),
+  customKeyInput: document.getElementById("customKeyInput"),
   consentCheckbox: document.getElementById("consentCheckbox"),
   runTryOnBtn: document.getElementById("runTryOnBtn"),
   loadVerifiedBtn: document.getElementById("loadVerifiedBtn"),
@@ -282,10 +321,22 @@ function syncPairView() {
   updateCopilotUI();
 }
 
+function buildCustomKeyHeaders(extra = {}) {
+  const customKey = els.customKeyInput?.value?.trim();
+  if (customKey && customKey.startsWith("clothsy_")) {
+    return { ...extra, "X-Clothsy-Api-Key": customKey };
+  }
+  return { ...extra };
+}
+
 async function uploadToClothsy(blob, filename) {
   const form = new FormData();
   form.append("file", blob, filename);
-  const res = await fetch("/api/clothsy/upload", { method: "POST", body: form });
+  const res = await fetch("/api/clothsy/upload", {
+    method: "POST",
+    headers: buildCustomKeyHeaders(),
+    body: form,
+  });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || `Upload failed (${res.status})`);
   return data;
@@ -341,7 +392,7 @@ async function runLiveTryOn() {
 
     const createRes = await fetch("/api/clothsy/tryon", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: buildCustomKeyHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({
         personImageId: pUp.id,
         garmentImageId: gUp.id,
@@ -363,7 +414,9 @@ async function runLiveTryOn() {
       const pct = Math.min(92, 55 + attempts * 3);
       els.loadingProgressBar.style.width = `${pct}%`;
 
-      const pollRes = await fetch(`/api/clothsy/status/${encodeURIComponent(created.id)}`);
+      const pollRes = await fetch(`/api/clothsy/status/${encodeURIComponent(created.id)}`, {
+        headers: buildCustomKeyHeaders(),
+      });
       const polled = await pollRes.json();
       if (!pollRes.ok) {
         if (pollRes.status === 429 && polled.retryAfter) {
@@ -394,13 +447,20 @@ async function runLiveTryOn() {
       totalMs,
     });
 
-    state.resultCache.set(idemKey, { resultUrl, jobId: created.id, metrics });
-    state.activeResultUrl = resultUrl;
+    const safeUrl = toSafeRenderUrl(resultUrl);
+    state.resultCache.set(idemKey, {
+      resultUrl: safeUrl,
+      jobId: created.id,
+      metrics,
+      savedAt: Date.now(),
+    });
+    savePersistedCache(state.resultCache);
+    state.activeResultUrl = safeUrl;
     state.activeJobId = created.id;
     state.activeSource = "live";
     state.lastMetrics = metrics;
 
-    els.afterImg.src = resultUrl;
+    els.afterImg.src = safeUrl;
     els.resultSourceBadge.textContent = "Live Clothsy AI Result";
     els.jobIdLabel.textContent = `Job: ${created.id.slice(0, 12)}…`;
     updateTelemetryUI(metrics);

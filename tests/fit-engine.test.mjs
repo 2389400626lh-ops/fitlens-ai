@@ -7,6 +7,7 @@ import {
   computeIdempotencyKey,
   summarizeLatencyMetrics,
 } from "../public/fit-engine.mjs";
+import { isAllowedClothsyImageUrl } from "../netlify/functions/clothsy-image-proxy.mjs";
 
 test("recommendSizeAndFit boosts confidence and cuts return risk when live Clothsy try-on is verified", () => {
   const blazer = GARMENT_CATALOG[0];
@@ -67,4 +68,11 @@ test("summarizeLatencyMetrics classifies speed tiers accurately", () => {
   const fast = summarizeLatencyMetrics({ compressMs: 85, uploadMs: 620, submitMs: 310, inferenceMs: 11200 });
   assert.equal(fast.tier, "Ultra-Fast");
   assert.equal(fast.totalSec, 12.2);
+});
+
+test("isAllowedClothsyImageUrl strictly allowlists official Clothsy result URLs only", () => {
+  assert.equal(isAllowedClothsyImageUrl("https://api.clothsyai.fabricvton.com/i/abc123.jpg"), true);
+  assert.equal(isAllowedClothsyImageUrl("https://evil.example.com/i/abc123.jpg"), false);
+  assert.equal(isAllowedClothsyImageUrl("http://127.0.0.1/i/abc123.jpg"), false);
+  assert.equal(isAllowedClothsyImageUrl("https://api.clothsyai.fabricvton.com/api/v1/tryons"), false);
 });

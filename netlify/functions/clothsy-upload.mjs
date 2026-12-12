@@ -3,7 +3,9 @@ const CLOTHSY_BASE = "https://api.clothsyai.fabricvton.com/api/v1";
 const MAX_BYTES = 4 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/jpg"]);
 
-function getApiKey() {
+function getApiKey(req) {
+  const custom = req?.headers?.get?.("x-clothsy-api-key")?.trim();
+  if (custom && custom.startsWith("clothsy_")) return custom;
   if (typeof globalThis.Netlify !== "undefined" && globalThis.Netlify?.env?.get) {
     return globalThis.Netlify.env.get("CLOTHSY_API_KEY") || "";
   }
@@ -15,7 +17,7 @@ export default async (req) => {
     return Response.json({ error: "Method not allowed" }, { status: 405 });
   }
 
-  const apiKey = getApiKey();
+  const apiKey = getApiKey(req);
   if (!apiKey) {
     return Response.json(
       { error: "Server CLOTHSY_API_KEY is not configured." },

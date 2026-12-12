@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FitLens AI — Try-On Commerce & Return-Risk Copilot | Powered by Clothsy AI</title>
   <meta name="description" content="Cut fashion e-commerce returns before checkout with live Clothsy AI virtual try-on, latency telemetry, intelligent sizing, and side-by-side look comparison." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e5c17b'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='30' fill='%23090b10'%3EFL%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -76,6 +77,14 @@
           Instant Preview: Verified Clothsy Run
         </button>
       </div>
+
+      <details class="judge-key-box mt-sm">
+        <summary>Judge / Custom Clothsy API Key (Optional)</summary>
+        <div class="field-group mt-sm">
+          <label for="customKeyInput">Override Server Key (Session Only)</label>
+          <input id="customKeyInput" type="password" autocomplete="off" placeholder="clothsy_live_... (leave blank to use hosted demo key)" />
+        </div>
+      </details>
       <p id="statusText" class="status-note" role="status" aria-live="polite">
         Ready. Select any look and run a live Clothsy AI try-on or inspect a verified run.
       </p>
